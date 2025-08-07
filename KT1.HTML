@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài Trắc Nghiệm Kiến Trúc Phần Mềm</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .quiz-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            color: #495057;
+            padding: 15px 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        #header-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .btn-shuffle {
+            padding: 8px 15px;
+            font-size: 0.9em;
+            text-transform: none;
+        }
+        
+        .question {
+            background: #ffffff;
+            border: 1px solid #e9ecef;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .question.answered-correct {
+            border-left: 5px solid #28a745;
+        }
+        
+        .question.answered-wrong {
+            border-left: 5px solid #dc3545;
+        }
+        
+        .question.hidden {
+            display: none;
+        }
+        
+        .question-text {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            line-height: 1.6;
+            display: flex;
+            align-items: center;
+        }
+        
+        .question-number {
+            background: #667eea;
+            color: white;
+            min-width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        
+        .options.grid-2-cols {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        @media (max-width: 600px) {
+            .options.grid-2-cols {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .option {
+            display: flex;
+            align-items: center;
+            padding: 12px 18px;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .option:hover {
+            border-color: #667eea;
+            background: #f1f3f5;
+        }
+        
+        .option input {
+            margin-right: 12px;
+            transform: scale(1.2);
+            accent-color: #667eea;
+        }
+        
+        .option.correct {
+            background: rgba(40, 167, 69, 0.1);
+            border-color: #28a745;
+            color: #155724;
+            font-weight: bold;
+        }
+        
+        .option.wrong {
+            background: rgba(220, 53, 69, 0.1);
+            border-color: #dc3545;
+            color: #721c24;
+        }
+        
+        .option.correct::before {
+            content: '✔ ';
+            margin-right: 5px;
+        }
+        
+        .option.wrong::before {
+            content: '✖ ';
+            margin-right: 5px;
+        }
+        
+        .disabled {
+            pointer-events: none;
+            opacity: 0.9;
+        }
+        
+        .drag-drop-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 15px;
+        }
+        
+        .drag-items,
+        .drop-zones {
+            padding: 10px;
+            border-radius: 10px;
+            background: #f8f9fa;
+            min-height: 150px;
+        }
+        
+        .drag-items-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .drag-item {
+            background: #667eea;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: move;
+            text-align: left;
+            transition: all 0.3s ease;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .drag-item:hover {
+            background: #764ba2;
+            transform: scale(1.05);
+        }
+        
+        .drop-zone-wrapper {
+            margin-bottom: 10px;
+        }
+        
+        .drop-zone-term {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 8px;
+        }
+        
+        .drop-zone {
+            background: white;
+            border: 2px dashed #dee2e6;
+            border-radius: 8px;
+            min-height: 55px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s;
+            padding: 5px;
+        }
+        
+        .drop-zone.drag-over {
+            background: rgba(102, 126, 234, 0.1);
+        }
+        
+        .drop-zone .drag-item {
+            cursor: default;
+            width: 100%;
+        }
+        
+        .statement-group {
+            margin: 15px 0;
+            padding: 15px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+        }
+        
+        .statement-text {
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+        
+        .results {
+            background: #fff;
+            border: 1px solid #dee2e6;
+            color: #2c3e50;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .final-score-text {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .result-details p {
+            font-size: 1.2em;
+            margin: 5px 0;
+        }
+        
+        .result-details .correct {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .result-details .wrong {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        
+        .review-controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🏗️ Bài trắc nghiệm Kiến trúc Phần mềm</h1>
+
+        <div class="quiz-stats" id="quiz-header">
+            <div>Câu hỏi: <span id="current-question-stat">1</span>/<span id="total-questions-stat">0</span></div>
+            <div id="header-controls">
+                <div>Thời gian: <span id="timer">00:00</span></div>
+                <button class="btn btn-secondary btn-shuffle" id="shuffle-btn">🔄 Bắt đầu lại (Trộn câu hỏi & đáp án)</button>
+            </div>
+        </div>
+
+
+        <div id="quiz-container">
+        </div>
+
+        <div id="results" class="results">
+            <div id="final-score" class="final-score-text"></div>
+            <div id="result-details" class="result-details"></div>
+            <div id="review-controls" class="review-controls">
+            </div>
+        </div>
+
+        <div id="review-container">
+        </div>
+
+        <div class="controls" id="quiz-controls">
+            <button class="btn btn-secondary" id="prev-btn" style="display: none;">← Trước</button>
+            <button class="btn btn-primary" id="next-btn">Tiếp →</button>
+            <button class="btn btn-primary" id="submit-btn" style="display: none;">Nộp bài</button>
+        </div>
+    </div>
+
+    <script>
+        const originalQuestions = [{
+            type: 'radio',
+            question: 'Theo Garlan và Shaw, thiết kế kiến trúc xác định điều gì?',
+            options: ['Các thiết bị và công nghệ sử dụng trong phần mềm', 'Các thuật toán sử dụng trong phần mềm', 'Cấu trúc và mối quan hệ chính của phần mềm', 'Xác định các thành phần giao diện trong phần mềm'],
+            correct: 2
+        }, {
+            type: 'radio',
+            question: 'Ai là người chịu trách nhiệm thiết kế kiến trúc phần mềm?',
+            options: ['Kiểm thử viên', 'Kiến trúc sư', 'Người dùng', 'Người vận hành và bảo trì hệ thống'],
+            correct: 1
+        }, {
+            type: 'checkbox',
+            question: 'Những lý do nào sau đây cho thấy kiến trúc phần mềm là quan trọng? (Chọn 3)',
+            options: ['Giảm rủi ro trong sản xuất và vận hành', 'Giúp đảm bảo hiệu suất, bảo trì và mở rộng hệ thống', 'Giúp phát triển phần mềm có định hướng', 'Giúp tạo giao diện người dùng hấp dẫn hơn', 'Giúp tạo ra phần mềm nhanh chóng hơn'],
+            correct: [0, 1, 2]
+        }, {
+            type: 'radio',
+            question: 'Mục tiêu của thiết kế kiến trúc là gì?',
+            options: ['Kiểm thử giao diện', 'Mã hóa hệ thống', 'Tổ chức cấu trúc hệ thống', 'Xác định các yêu cầu trong hệ thống'],
+            correct: 2
+        }, {
+            type: 'radio',
+            question: 'Khái niệm kiến trúc phần mềm bắt đầu xuất hiện một cách rõ ràng vào đầu khoảng thời gian nào ?',
+            options: ['Thập niên 1960', 'Thập niên 1970', 'Thập niên 1980', 'Thập niên 1990'],
+            correct: 3
+        }, {
+            type: 'radio',
+            question: 'Trong mô hình 4 + 1 View Model của Philippe Kruchten, góc nhìn nào dưới đây không thuộc 4 góc nhìn chính?',
+            options: ['Data view', 'Development view', 'Logical view', 'Process view'],
+            correct: 0
+        }, {
+            type: 'radio',
+            question: 'ISO/IEC/IEEE 42010 khuyến nghị cách tiếp cận nào khi mô hình hóa kiến trúc?',
+            options: ['Cloud-Native Design', 'Một ADL duy nhất', 'Phương pháp View – Viewpoint', 'Presentation-Business-Data'],
+            correct: 2
+        }, {
+            type: 'radio',
+            question: 'Thuộc tính "Time to Market" được xếp vào nhóm thuộc tính chất lượng nào?',
+            options: ['Kỹ thuật (Technical)', 'Nghiệp vụ (Business)', 'Thời gian chạy (Run-time)', 'Thực thi (Execution)'],
+            correct: 1
+        }, {
+            type: 'radio',
+            question: 'Vì sao kiến trúc Microservices thường giảm rủi ro khi mở rộng so với kiến trúc Monolithic?',
+            options: ['Cho phép gộp chung cơ sở dữ liệu để dễ quản lý', 'Ít cần giám sát hệ thống (observability)', 'Không đòi hỏi container hay orchestration', 'Mỗi dịch vụ có thể deploy & scale độc lập'],
+            correct: 3
+        }, {
+            type: 'radio',
+            question: 'Mô hình 4 + 1 View của Kruchten chủ yếu giúp đạt mục tiêu nào?',
+            options: ['Buộc mọi dự án phải dùng UML', 'Thay thế hoàn toàn tài liệu kiến trúc truyền thống', 'Thuyết phục nhiều nhóm vai trò nhờ các view kiến trúc khác nhau', 'Tự động sinh mã nguồn từ view logic'],
+            correct: 2
+        }, {
+            type: 'radio',
+            question: 'Thiết kế kiến trúc phần mềm được tiến hành vào giai đoạn nào trong vòng đời phát triển phần mềm?',
+            options: ['Sau giai đoạn kiểm thử', 'Sau khi có đặc tả yêu cầu', 'Sau khi triển khai hệ thống', 'Trước khi thu thập yêu cầu'],
+            correct: 1
+        }, {
+            type: 'radio',
+            question: 'Các thành phần chính của kiến trúc phần mềm bao gồm gì?',
+            options: ['Algorithms, Data Structures, Interfaces', 'Classes, Methods, Packages', 'Components, Connectors, Configurations', 'Requirements, Test Cases, Use Cases'],
+            correct: 2
+        }, {
+            type: 'checkbox',
+            question: 'Nhiệm vụ chính của Kiến trúc sư phần mềm gồm: (Chọn 3)',
+            options: ['Hướng dẫn đội phát triển', 'Kiểm thử phần mềm', 'Lựa chọn công nghệ', 'Phân tích yêu cầu'],
+            correct: [0, 2, 3]
+        }, {
+            type: 'radio',
+            question: 'Theo định nghĩa của Bass, kiến trúc phần mềm của một hệ thống không bao gồm yếu tố nào dưới đây?',
+            options: ['Các thành phần phần mềm', 'Mối quan hệ giữa các thành phần', 'Thuật toán chi tiết', 'Thuộc tính có thể quan sát được từ bên ngoài'],
+            correct: 2
+        }, {
+            type: 'radio',
+            question: 'Phong cách kiến trúc nào nhấn mạnh “mỗi dịch vụ càng nhỏ càng tốt” và triển khai độc lập?',
+            options: ['Client-Server', 'Layered Architecture', 'Microservices', 'Monolithic'],
+            correct: 2
+        }, {
+            type: 'matching',
+            question: 'Kéo tên thuật ngữ ở cột trái sang ô định nghĩa tương ứng ở cột phải.',
+            terms: ['Cấu hình (Configuration)', 'Kết nối (Connector)', 'Thành phần (Component)'],
+            definitions: ['Cách tổ chức tổng thể các thành phần & kết nối thành đồ thị kiến trúc của hệ thống', 'Cơ chế giúp các thành phần tương tác (gọi thủ tục, sự kiện, truy cập dữ liệu...)', 'Đơn vị đóng gói chức năng & trạng thái của hệ thống, được nhìn từ bên ngoài qua giao diện'],
+            correct: [0, 1, 2]
+        }, {
+            type: 'matching',
+            question: 'Kéo thả đáp án thích hợp vào chỗ trống.',
+            terms: ['Client-Server', 'Event-Driven', 'Layered', 'Microservices'],
+            definitions: ['Server trung tâm phục vụ nhiều client', 'Thành phần giao tiếp bằng phát/bắt sự kiện', 'Phân tách theo tầng (presentation, business, data)', 'Dịch vụ nhỏ, triển khai độc lập'],
+            correct: [0, 1, 2, 3]
+        }, {
+            type: 'group-radio',
+            question: 'Các phát biểu sau Đúng hay Sai',
+            statements: ['Thiết kế kiến trúc phần mềm là thiết kế chi tiết', 'Thiết kế kiến trúc dựa trên SRS', 'Pipe-and-Filter là một phong cách kiến trúc', 'Kiến trúc phần mềm là phong cách kiến trúc'],
+            correct: [false, true, true, false]
+        }, {
+            type: 'group-radio',
+            question: 'Những phát biểu sau đây Đúng hay Sai:',
+            statements: ['Kiến trúc phần mềm là mô tả cấu trúc phần mềm tĩnh.', 'Mục đích của giai đoạn thiết kế phần mềm là tạo ra một tài liệu đặc tả yêu cầu phần mềm.', 'Thiết kế kiến trúc phần mềm liên quan đến nhiều phương pháp thiết kế phần mềm và các mẫu kiến trúc.', 'Hướng đối tượng là một phương pháp thiết kế'],
+            correct: [false, false, true, true]
+        }];
+
+
+        let quizData = [];
+        let currentQuestionIndex = 0;
+        let userAnswers = [];
+        let score = 0;
+        let timerInterval;
+        let startTime;
+
+        const quizContainer = document.getElementById('quiz-container');
+        const reviewContainer = document.getElementById('review-container');
+        const quizControls = document.getElementById('quiz-controls');
+        const resultsContainer = document.getElementById('results');
+        const nextBtn = document.getElementById('next-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const submitBtn = document.getElementById('submit-btn');
+        const shuffleBtn = document.getElementById('shuffle-btn');
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                if (resultsContainer.style.display === 'block') {
+                    clearInterval(timerInterval);
+                    return;
+                }
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+                const seconds = (elapsed % 60).toString().padStart(2, '0');
+                document.getElementById('timer').textContent = `${minutes}:${seconds}`;
+            }, 1000);
+        }
+
+        /**
+         * Hàm này là trái tim của bài trắc nghiệm.
+         * Nó khởi tạo lại mọi thứ, và quan trọng nhất:
+         * 1. Trộn thứ tự CÂU HỎI.
+         * 2. Trộn thứ tự các ĐÁP ÁN trong mỗi câu.
+         */
+        function initQuiz() {
+            quizData = JSON.parse(JSON.stringify(originalQuestions));
+
+            // 1. Trộn thứ tự câu hỏi
+            shuffleArray(quizData);
+
+            // 2. Với mỗi câu hỏi, trộn các đáp án của nó
+            quizData.forEach(q => {
+                if (q.type === 'radio' || q.type === 'checkbox') {
+                    q.shuffledIndices = q.options.map((_, i) => i);
+                    shuffleArray(q.shuffledIndices);
+                }
+                if (q.type === 'matching') {
+                    q.shuffledDefinitions = q.definitions.map((def, i) => ({
+                        text: def,
+                        originalIndex: i
+                    }));
+                    shuffleArray(q.shuffledDefinitions);
+                }
+            });
+
+            currentQuestionIndex = 0;
+            userAnswers = new Array(quizData.length).fill(null);
+            score = 0;
+            clearInterval(timerInterval);
+
+            document.getElementById('total-questions-stat').textContent = quizData.length;
+            document.getElementById('quiz-header').style.display = 'flex';
+            resultsContainer.style.display = 'none';
+            reviewContainer.innerHTML = '';
+            quizContainer.style.display = 'block';
+            quizControls.style.display = 'flex';
+
+            displayQuestion();
+            startTimer();
+        }
+
+        function displayQuestion() {
+            const question = quizData[currentQuestionIndex];
+            const isTwoCol = (question.type === 'radio' || question.type === 'checkbox') && question.options.length > 2;
+            let html = `
+        <div class="question" id="q-${currentQuestionIndex}">
+            <div class="question-text">
+                <span class="question-number">${currentQuestionIndex + 1}</span>
+                ${question.question}
+            </div>
+            <div class="options ${isTwoCol ? 'grid-2-cols' : ''}">
+    `;
+
+            switch (question.type) {
+                case 'radio':
+                case 'checkbox':
+                    html += question.shuffledIndices.map(originalIndex => {
+                        const optionText = question.options[originalIndex];
+                        let isChecked = false;
+                        if (question.type === 'radio') {
+                            isChecked = userAnswers[currentQuestionIndex] === originalIndex;
+                        } else {
+                            isChecked = userAnswers[currentQuestionIndex] && userAnswers[currentQuestionIndex].includes(originalIndex);
+                        }
+                        return `
+                <label class="option">
+                    <input type="${question.type}" name="q${currentQuestionIndex}" value="${originalIndex}" ${isChecked ? 'checked' : ''}>
+                    ${optionText}
+                </label>`;
+                    }).join('');
+                    break;
+                case 'matching':
+                    const userPicks = userAnswers[currentQuestionIndex] || {};
+                    const placedDefIndices = Object.values(userPicks);
+
+                    html += `
+                <div class="drag-drop-area">
+                    <div class="drop-zones">
+                        <h4>Thuật ngữ (Thả vào đây)</h4>
+                        ${question.terms.map((term, termIndex) => {
+                            let defHtml = '';
+                            const droppedDefId = userPicks[termIndex];
+                            if (droppedDefId !== undefined) {
+                                const defText = question.definitions[droppedDefId];
+                                defHtml = `<div class="drag-item" draggable="true" data-def-id="${droppedDefId}">${defText}</div>`;
+                            }
+                            return `
+                            <div class="drop-zone-wrapper">
+                                <div class="drop-zone-term">${term}</div>
+                                <div class="drop-zone" data-term-id="${termIndex}">${defHtml}</div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                    <div class="drag-items">
+                        <h4>Định nghĩa (Kéo từ đây)</h4>
+                        <div class="drag-items-container" id="drag-container-${currentQuestionIndex}">
+                            ${question.shuffledDefinitions
+                                .filter(def => !placedDefIndices.includes(def.originalIndex))
+                                .map(def => `<div class="drag-item" draggable="true" data-def-id="${def.originalIndex}">${def.text}</div>`)
+                                .join('')}
+                        </div>
+                    </div>
+                </div>`;
+                    break;
+                case 'group-radio':
+                    html += question.statements.map((stmt, i) => `
+                <div class="statement-group">
+                    <div class="statement-text">${i + 1}. ${stmt}</div>
+                    <label class="option" style="display: inline-flex; margin-right: 15px;">
+                        <input type="radio" name="q${currentQuestionIndex}_${i}" value="true" ${(userAnswers[currentQuestionIndex] && userAnswers[currentQuestionIndex][i] === true) ? 'checked' : ''}> Đúng
+                    </label>
+                    <label class="option" style="display: inline-flex;">
+                        <input type="radio" name="q${currentQuestionIndex}_${i}" value="false" ${(userAnswers[currentQuestionIndex] && userAnswers[currentQuestionIndex][i] === false) ? 'checked' : ''}> Sai
+                    </label>
+                </div>
+            `).join('');
+                    break;
+            }
+
+            html += `</div></div>`;
+            quizContainer.innerHTML = html;
+            addQuestionListeners();
+            updateNavButtons();
+        }
+
+        function addQuestionListeners() {
+            const q = quizData[currentQuestionIndex];
+            const qEl = document.getElementById(`q-${currentQuestionIndex}`);
+
+            switch (q.type) {
+                case 'radio':
+                    qEl.querySelectorAll('input').forEach(input => input.addEventListener('change', () => {
+                        userAnswers[currentQuestionIndex] = parseInt(input.value);
+                    }));
+                    break;
+                case 'checkbox':
+                    if (!userAnswers[currentQuestionIndex]) userAnswers[currentQuestionIndex] = [];
+                    qEl.querySelectorAll('input').forEach(input => input.addEventListener('change', () => {
+                        const val = parseInt(input.value);
+                        if (input.checked) {
+                            if (!userAnswers[currentQuestionIndex].includes(val)) userAnswers[currentQuestionIndex].push(val);
+                        } else {
+                            userAnswers[currentQuestionIndex] = userAnswers[currentQuestionIndex].filter(v => v !== val);
+                        }
+                    }));
+                    break;
+                case 'matching':
+                    let draggedItem = null;
+                    qEl.querySelectorAll('.drag-item').forEach(item => {
+                        item.addEventListener('dragstart', (e) => {
+                            draggedItem = e.target;
+                            setTimeout(() => e.target.style.display = 'none', 0);
+                        });
+                        item.addEventListener('dragend', () => {
+                            setTimeout(() => {
+                                if (draggedItem) draggedItem.style.display = 'flex';
+                            }, 0);
+                        });
+                    });
+                    qEl.querySelectorAll('.drop-zone, .drag-items-container').forEach(zone => {
+                        zone.addEventListener('dragover', e => {
+                            e.preventDefault();
+                            if (zone.classList.contains('drop-zone')) zone.classList.add('drag-over');
+                        });
+                        zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+                        zone.addEventListener('drop', e => {
+                            e.preventDefault();
+                            zone.classList.remove('drag-over');
+                            if (draggedItem) {
+                                if (zone.children.length > 0 && zone.classList.contains('drop-zone')) {
+                                    document.getElementById(`drag-container-${currentQuestionIndex}`).appendChild(zone.firstElementChild);
+                                }
+                                zone.appendChild(draggedItem);
+                                draggedItem.style.display = 'flex'; 
+                                saveMatchingAnswers();
+                            }
+                        });
+                    });
+                    break;
+                case 'group-radio':
+                    if (!userAnswers[currentQuestionIndex]) userAnswers[currentQuestionIndex] = {};
+                    q.statements.forEach((_, i) => {
+                        qEl.querySelectorAll(`input[name="q${currentQuestionIndex}_${i}"]`).forEach(input => {
+                            input.addEventListener('change', () => {
+                                userAnswers[currentQuestionIndex][i] = (input.value === 'true');
+                            });
+                        });
+                    });
+                    break;
+            }
+        }
+
+        function saveMatchingAnswers() {
+            const qIndex = currentQuestionIndex;
+            userAnswers[qIndex] = {}; 
+
+            document.querySelectorAll(`#q-${qIndex} .drop-zone`).forEach(zone => {
+                const termId = parseInt(zone.dataset.termId);
+                if (zone.children.length > 0) {
+                    const defId = parseInt(zone.firstElementChild.dataset.defId);
+                    userAnswers[qIndex][termId] = defId;
+                }
+            });
+        }
+
+        function updateNavButtons() {
+            document.getElementById('current-question-stat').textContent = currentQuestionIndex + 1;
+            prevBtn.style.display = currentQuestionIndex === 0 ? 'none' : 'inline-block';
+            nextBtn.style.display = currentQuestionIndex === quizData.length - 1 ? 'none' : 'inline-block';
+            submitBtn.style.display = currentQuestionIndex === quizData.length - 1 ? 'inline-block' : 'none';
+        }
+
+        function calculateScoreAndDisplayReview() {
+            clearInterval(timerInterval);
+            score = 0;
+
+            quizContainer.style.display = 'none';
+            quizControls.style.display = 'none';
+            document.getElementById('quiz-header').style.display = 'none';
+            resultsContainer.style.display = 'block';
+
+            let reviewHtml = '';
+            quizData.forEach((q, i) => {
+                const result = checkAnswer(q, userAnswers[i]);
+                if (result.isCorrect) score++;
+
+                const questionClass = `question ${result.isCorrect ? 'answered-correct' : 'answered-wrong'}`;
+                const isTwoCol = (q.type === 'radio' || q.type === 'checkbox') && q.options.length > 2;
+
+                reviewHtml += `
+                <div class="${questionClass}" id="q-review-${i}">
+                    <div class="question-text">
+                        <span class="question-number">${i + 1}</span>
+                        ${q.question}
+                    </div>
+                    <div class="options disabled ${isTwoCol ? 'grid-2-cols' : ''}">
+                        ${result.html}
+                    </div>
+                </div>
+            `;
+            });
+
+            reviewContainer.innerHTML = reviewHtml;
+
+            const wrongCount = quizData.length - score;
+            document.getElementById('final-score').textContent = `Kết quả: ${score} / ${quizData.length}`;
+            document.getElementById('result-details').innerHTML = `
+            <p><span class="correct">Số câu đúng: ${score}</span></p>
+            <p><span class="wrong">Số câu sai: ${wrongCount}</span></p>
+        `;
+            
+            document.getElementById('review-controls').innerHTML = `
+            <button class="btn btn-secondary" id="toggle-wrong-btn">Ẩn câu sai</button>
+            <button class="btn btn-primary" id="retry-btn">Làm lại từ đầu</button>
+        `;
+
+            document.getElementById('retry-btn').addEventListener('click', initQuiz);
+            document.getElementById('toggle-wrong-btn').addEventListener('click', toggleWrongAnswers);
+        }
+
+        function checkAnswer(q, userAnswer) {
+            let html = '';
+            let isCorrect = false;
+
+            switch (q.type) {
+                case 'radio':
+                case 'checkbox':
+                    const correctAnswers = Array.isArray(q.correct) ? q.correct.sort() : [q.correct];
+                    const userAnswersSorted = Array.isArray(userAnswer) ? userAnswer.sort() : (userAnswer !== null ? [userAnswer] : []);
+                    isCorrect = JSON.stringify(correctAnswers) === JSON.stringify(userAnswersSorted);
+
+                    html = q.shuffledIndices.map(originalIndex => {
+                        let className = 'option';
+                        const isUserChoice = (Array.isArray(userAnswer) ? userAnswer.includes(originalIndex) : userAnswer === originalIndex);
+                        const isCorrectChoice = Array.isArray(q.correct) ? q.correct.includes(originalIndex) : q.correct === originalIndex;
+
+                        if (isCorrectChoice) className += ' correct';
+                        if (isUserChoice && !isCorrectChoice) className += ' wrong';
+
+                        return `<div class="${className}">${q.options[originalIndex]}</div>`;
+                    }).join('');
+                    break;
+                case 'group-radio':
+                    isCorrect = userAnswer && q.correct.every((c, i) => c === userAnswer[i]);
+                    html = q.statements.map((stmt, i) => {
+                        let userChoice = userAnswer ? userAnswer[i] : undefined;
+                        let isStmtCorrect = userChoice === q.correct[i];
+                        let trueClass = 'option';
+                        let falseClass = 'option';
+                        if (q.correct[i] === true) trueClass += ' correct';
+                        else falseClass += ' correct';
+
+                        if (!isStmtCorrect && userChoice === true) trueClass += ' wrong';
+                        if (!isStmtCorrect && userChoice === false) falseClass += ' wrong';
+
+                        return `<div class="statement-group"><div class="statement-text">${i + 1}. ${stmt}</div><div style="display:flex; gap: 15px;"><div class="${trueClass}">Đúng</div><div class="${falseClass}">Sai</div></div></div>`;
+                    }).join('');
+                    break;
+                case 'matching':
+                    let allMatched = userAnswer && q.terms.every((term, termIndex) => userAnswer[termIndex] === q.correct[termIndex]);
+
+                    html = q.terms.map((term, termIndex) => {
+                        const correctDefIndex = q.correct[termIndex];
+                        const correctDefText = q.definitions[correctDefIndex];
+                        const userDefIndex = userAnswer ? userAnswer[termIndex] : undefined;
+                        const userDefText = userDefIndex !== undefined ? q.definitions[userDefIndex] : "<em>(Chưa trả lời)</em>";
+                        let isMatchCorrect = userDefIndex === correctDefIndex;
+
+                        return `
+                    <div class="option ${isMatchCorrect ? 'correct' : 'wrong'}">
+                        <div>
+                            <strong>${term}</strong><br>
+                            Đáp án của bạn: ${userDefText}
+                            ${!isMatchCorrect ? `<br><em>Đáp án đúng: ${correctDefText}</em>` : ''}
+                        </div>
+                    </div>`;
+                    }).join('');
+                    isCorrect = allMatched;
+                    break;
+            }
+
+            return { isCorrect, html };
+        }
+
+        function toggleWrongAnswers() {
+            const btn = document.getElementById('toggle-wrong-btn');
+            const wrongQuestions = reviewContainer.querySelectorAll('.question.answered-wrong');
+            const isHiding = btn.textContent === 'Ẩn câu sai';
+
+            wrongQuestions.forEach(q => q.classList.toggle('hidden', isHiding));
+            btn.textContent = isHiding ? 'Hiện tất cả' : 'Ẩn câu sai';
+        }
+
+        // Event Listeners
+        nextBtn.addEventListener('click', () => {
+            if (currentQuestionIndex < quizData.length - 1) {
+                currentQuestionIndex++;
+                displayQuestion();
+            }
+        });
+        prevBtn.addEventListener('click', () => {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                displayQuestion();
+            }
+        });
+        submitBtn.addEventListener('click', () => {
+            if (confirm('Bạn có chắc chắn muốn nộp bài không?')) {
+                calculateScoreAndDisplayReview();
+            }
+        });
+        
+        shuffleBtn.addEventListener('click', () => {
+            if (confirm('Bạn có muốn bắt đầu lại bài thi không? Mọi tiến trình sẽ bị mất.')) {
+                initQuiz();
+            }
+        });
+
+        // Initial load
+        window.onload = initQuiz;
+    </script>
+</body>
+
+</html>

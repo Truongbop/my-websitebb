@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài Trắc Nghiệm Kiến Trúc Phần Mềm</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .quiz-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            color: #495057;
+            padding: 15px 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        #header-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .btn-shuffle {
+            padding: 8px 15px;
+            font-size: 0.9em;
+            text-transform: none;
+        }
+        
+        .question {
+            background: #ffffff;
+            border: 1px solid #e9ecef;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .question.answered-correct {
+            border-left: 5px solid #28a745;
+        }
+        
+        .question.answered-wrong {
+            border-left: 5px solid #dc3545;
+        }
+        
+        .question.hidden {
+            display: none;
+        }
+        
+        .question-text {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            line-height: 1.6;
+            display: flex;
+            align-items: center;
+        }
+        
+        .question-number {
+            background: #667eea;
+            color: white;
+            min-width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        
+        .options.grid-2-cols {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        @media (max-width: 600px) {
+            .options.grid-2-cols {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .option {
+            display: flex;
+            align-items: center;
+            padding: 12px 18px;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .option:hover {
+            border-color: #667eea;
+            background: #f1f3f5;
+        }
+        
+        .option input {
+            margin-right: 12px;
+            transform: scale(1.2);
+            accent-color: #667eea;
+        }
+        
+        .option.correct {
+            background: rgba(40, 167, 69, 0.1);
+            border-color: #28a745;
+            color: #155724;
+            font-weight: bold;
+        }
+        
+        .option.wrong {
+            background: rgba(220, 53, 69, 0.1);
+            border-color: #dc3545;
+            color: #721c24;
+        }
+        
+        .option.correct::before {
+            content: '✔ ';
+            margin-right: 5px;
+        }
+        
+        .option.wrong::before {
+            content: '✖ ';
+            margin-right: 5px;
+        }
+        
+        .disabled {
+            pointer-events: none;
+            opacity: 0.9;
+        }
+        
+        .statement-group {
+            margin: 15px 0;
+            padding: 15px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+        }
+        
+        .statement-text {
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+        
+        .results {
+            background: #fff;
+            border: 1px solid #dee2e6;
+            color: #2c3e50;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .final-score-text {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .result-details p {
+            font-size: 1.2em;
+            margin: 5px 0;
+        }
+        
+        .result-details .correct {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .result-details .wrong {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        
+        .review-controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🏗️ Bài trắc nghiệm Kiến trúc Phần mềm</h1>
+
+        <div class="quiz-stats" id="quiz-header">
+            <div>Câu hỏi: <span id="current-question-stat">1</span>/<span id="total-questions-stat">0</span></div>
+            <div id="header-controls">
+                <div>Thời gian: <span id="timer">00:00</span></div>
+                <button class="btn btn-secondary btn-shuffle" id="shuffle-btn">🔄 Bắt đầu lại (Trộn câu hỏi & đáp án)</button>
+            </div>
+        </div>
+
+
+        <div id="quiz-container">
+        </div>
+
+        <div id="results" class="results">
+            <div id="final-score" class="final-score-text"></div>
+            <div id="result-details" class="result-details"></div>
+            <div id="review-controls" class="review-controls">
+            </div>
+        </div>
+
+        <div id="review-container">
+        </div>
+
+        <div class="controls" id="quiz-controls">
+            <button class="btn btn-secondary" id="prev-btn" style="display: none;">← Trước</button>
+            <button class="btn btn-primary" id="next-btn">Tiếp →</button>
+            <button class="btn btn-primary" id="submit-btn" style="display: none;">Nộp bài</button>
+        </div>
+    </div>
+
+    <script>
+        const originalQuestions = [{
+            type: "radio",
+            question: "Nguyên tắc nào nhấn mạnh rằng “mỗi lớp chỉ nên đảm nhiệm một trách nhiệm duy nhất và không nên có nhiều lý do để thay đổi”?",
+            options: ["DRY", "KISS", "OCP", "SRP"],
+            correct: 3,
+        }, {
+            type: "radio",
+            question: "Ai đã đề xuất bộ nguyên lý SOLID?",
+            options: ["Alan Kay", "Erich Gamma", "Kent Beck", "Uncle Bob"],
+            correct: 3,
+        }, {
+            type: "radio",
+            question: "LSP là viết tắt của gì?",
+            options: ["Layered Software Principle", "Liskov Substitution Principle", "List Sub Pattern", "Logical Separation Principle"],
+            correct: 1,
+        }, {
+            type: "radio",
+            question: "Khi một lớp phải gọi đến các phương thức không dùng tới, ta đang vi phạm:",
+            options: ["DIP", "DRY", "ISP", "SRP"],
+            correct: 2,
+        }, {
+            type: "radio",
+            question: "Theo nguyên tắc Single Responsibility Principle (SRP), mỗi lớp chỉ nên làm gì?",
+            options: [
+                "Chỉ đảm nhận một trách nhiệm duy nhất và không có nhiều lý do để thay đổi.",
+                "Chịu trách nhiệm cho nhiều chức năng liên quan đến nhau để tiện tái sử dụng.",
+                "Kết hợp nhiều pattern vào cùng một module để tối ưu hiệu năng.",
+                "Tách giao diện lớn thành nhiều interface nhỏ.",
+            ],
+            correct: 0,
+        }, {
+            type: "checkbox",
+            question: "Những lợi ích nào dưới đây là khi tuân thủ các nguyên tắc thiết kế phần mềm? (chọn 3)",
+            options: [
+                "Cải thiện khả năng mở rộng",
+                "Giảm lỗi và tăng độ tin cậy",
+                "Giảm sự gắn kết giữa các thành phần trong một module",
+                "Tăng số lượng code lặp lại để đảm bảo an toàn",
+                "Tăng tính dễ bảo trì",
+            ],
+            correct: [0, 1, 4],
+        }, {
+            type: "radio",
+            question: "Mục đích chính của Singleton Pattern là gì?",
+            options: [
+                "Cách ly giao tiếp giữa hai interface không tương thích để chúng có thể làm việc chung",
+                "Chỉ giữ một thể hiện duy nhất và cung cấp điểm truy cập chung",
+                "Hỗ trợ tạo đối tượng linh hoạt và dễ mở rộng",
+                "Tạo nhiều thể hiện và quản lý vòng đời chúng",
+            ],
+            correct: 1,
+        }, {
+            type: "radio",
+            question: "Creational patterns giúp giải quyết vấn đề nào trong thiết kế phần mềm?",
+            options: [
+                "Giảm sự phụ thuộc giữa các module",
+                "Tạo và quản lý vòng đời của đối tượng",
+                "Tăng hiệu suất xử lý dữ liệu",
+                "Tối ưu hóa thuật toán tìm kiếm",
+            ],
+            correct: 1,
+        }, {
+            type: "radio",
+            question: "Trong mẫu thiết kế Singleton, điều nào sau đây là đúng?",
+            options: [
+                "Cho phép tạo nhiều thể hiện của một lớp",
+                "Không thể sử dụng trong môi trường đa luồng",
+                "Luôn yêu cầu sử dụng Dependency Injection để hoạt động đúng",
+                "Ngăn chặn việc khởi tạo một lớp từ bên ngoài bằng constructor private",
+            ],
+            correct: 3,
+        }, {
+            type: "radio",
+            question: "Mẫu thiết kế Factory Method giúp:",
+            options: [
+                "Đảm bảo chỉ có một thể hiện duy nhất của lớp trong hệ thống",
+                "Hợp nhất nhiều loại đối tượng vào một giao diện chung",
+                "Tách biệt việc khởi tạo đối tượng khỏi phần sử dụng đối tượng",
+                "Tăng khả năng kế thừa giữa các lớp",
+            ],
+            correct: 2,
+        }, {
+            type: "radio",
+            question: "Trong Composite Pattern, đối tượng “leaf” có đặc điểm nào sau đây?",
+            options: [
+                "Có thể chứa nhiều thành phần con bên trong nó",
+                "Không chứa các thành phần con và hoạt động như một thực thể đơn lẻ",
+                "Không thể thực hiện phương thức chung của giao diện mà nó triển khai",
+                "Luôn phải kế thừa từ một lớp trừu tượng",
+            ],
+            correct: 1,
+        }, {
+            type: "checkbox",
+            question: "Điểm khác biệt chính giữa Adapter Pattern và Strategy Pattern là gì? (Chọn 3)",
+            options: [
+                "Adapter giúp hai hệ thống không tương thích có thể làm việc cùng nhau",
+                "Adapter Pattern yêu cầu các lớp kế thừa từ một interface chung",
+                "Srategy cho phép thay đổi thuật toán xử lý mà không cần chỉnh sửa client",
+                "Stategy Pattern chủ yếu được sử dụng để tối ưu hóa hiệu suất hệ thống",
+                "Strategy Pattern giúp chọn thuật toán phù hợp mà không làm thay đổi cấu trúc hệ thống",
+            ],
+            correct: [0, 2, 4],
+        }, {
+            type: "group-radio",
+            question: "Phát biểu sau đây Đúng hay Sai?",
+            statements: [
+                "Lớp chứa phương thức Factory luôn là lớp abstract",
+                "Mẫu thiết kế này cho phép mở rộng hệ thống mà không cần sửa đổi mã nguồn gốc",
+                "Factory Method giúp tách biệt việc tạo đối tượng khỏi phần sử dụng đối tượng?",
+                "Factory Method yêu cầu mọi đối tượng được tạo ra phải thuộc cùng một lớp cụ thể",
+            ],
+            correct: [false, true, true, false],
+        }, {
+            type: "radio",
+            question: "Nguyên lý OCP yêu cầu gì?",
+            options: [
+                "Đóng để tránh lỗi",
+                "Không sửa lớp cũ",
+                "Mở lớp cho mọi người dùng",
+                "Mở rộng mà không sửa đổi",
+            ],
+            correct: 3,
+        }, {
+            type: "checkbox",
+            question: "Trong các lợi ích dưới đây, đâu là những lợi ích khi áp dụng nguyên lý DRY?",
+            options: [
+                "Cải thiện tính nhất quán trong toàn hệ thống",
+                "Dễ dàng bảo trì và mở rộng",
+                "Giảm thiểu sai sót do sửa đổi không đồng bộ",
+                "Tăng tính gắn kết giữa các module",
+                "Viết code tuần tự, rõ ràng",
+            ],
+            correct: [0, 1, 2],
+        }, {
+            type: "checkbox",
+            question: "Hành động nào sau đây phù hợp với nguyên lý KISS (Keep It Simple, Stupid)? (Chọn 2)",
+            options: [
+                "Dự báo trước mọi tình huống và xây dựng module phức tạp từ ban đầu",
+                "Giữ code ngắn gọn, sạch sẽ, tránh over-engineering không cần thiết",
+                "Thêm càng nhiều tùy chọn cấu hình vào module ngay từ đầu",
+                "Viết code tuần tự, rõ ràng, ưu tiên đọc hiểu trước, rồi mới tách lớp/module",
+            ],
+            correct: [1, 3],
+        }, {
+            type: "radio",
+            question: "Mẫu thiết kế nào giúp các đối tượng giao tiếp linh hoạt mà không cần ràng buộc chặt chẽ với nhau?",
+            options: ["Composite", "Factory Method", "Observer", "Singleton"],
+            correct: 2,
+        }, {
+            type: "checkbox",
+            question: "Trong Composite Pattern, vì sao cần sử dụng cả Leaf và Composite thay vì chỉ một loại? (Chọn 2)",
+            options: [
+                "Composite cho phép thực hiện các hành vi trên tập hợp đối tượng mà không cần phân biệt giữa đơn lẻ và nhóm",
+                "Composite giúp tổ chức nhóm các đối tượng theo cấu trúc phân cấp",
+                "Leaf giúp hệ thống chạy nhanh hơn vì loại bỏ sự cần thiết của cấu trúc cây",
+                "Leaf giúp quản lý trạng thái của các phần tử con trong hệ thống",
+            ],
+            correct: [0, 1],
+        }, {
+            type: "group-radio",
+            question: "Phát biểu sau đây Đúng hay Sai?",
+            statements: [
+                "Singleton đảm bảo chỉ có một thể hiện duy nhất của lớp trong toàn bộ hệ thống.",
+                "Singleton không thể được sử dụng trong môi trường đa luồng vì nó không đảm bảo đồng bộ",
+                "Singleton Pattern bắt buộc phải sử dụng phương thức getInstance() để truy cập thể hiện duy nhất",
+                "Constructor của Singleton luôn phải được đặt ở chế độ public",
+            ],
+            correct: [true, false, false, false],
+        }, ];
+
+
+        let quizData = [];
+        let currentQuestionIndex = 0;
+        let userAnswers = [];
+        let score = 0;
+        let timerInterval;
+        let startTime;
+
+        const quizContainer = document.getElementById('quiz-container');
+        const reviewContainer = document.getElementById('review-container');
+        const quizControls = document.getElementById('quiz-controls');
+        const resultsContainer = document.getElementById('results');
+        const nextBtn = document.getElementById('next-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const submitBtn = document.getElementById('submit-btn');
+        const shuffleBtn = document.getElementById('shuffle-btn');
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                if (resultsContainer.style.display === 'block') {
+                    clearInterval(timerInterval);
+                    return;
+                }
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+                const seconds = (elapsed % 60).toString().padStart(2, '0');
+                document.getElementById('timer').textContent = `${minutes}:${seconds}`;
+            }, 1000);
+        }
+
+        function initQuiz() {
+            quizData = JSON.parse(JSON.stringify(originalQuestions));
+            shuffleArray(quizData);
+
+            quizData.forEach(q => {
+                if (q.type === 'radio' || q.type === 'checkbox') {
+                    q.shuffledIndices = q.options.map((_, i) => i);
+                    shuffleArray(q.shuffledIndices);
+                }
+            });
+
+            currentQuestionIndex = 0;
+            userAnswers = new Array(quizData.length).fill(null);
+            score = 0;
+            clearInterval(timerInterval);
+
+            document.getElementById('total-questions-stat').textContent = quizData.length;
+            document.getElementById('quiz-header').style.display = 'flex';
+            resultsContainer.style.display = 'none';
+            reviewContainer.innerHTML = '';
+            quizContainer.style.display = 'block';
+            quizControls.style.display = 'flex';
+
+            displayQuestion();
+            startTimer();
+        }
+
+        function displayQuestion() {
+            const question = quizData[currentQuestionIndex];
+            const isTwoCol = (question.type === 'radio' || question.type === 'checkbox') && question.options.length > 2;
+            let html = `
+        <div class="question" id="q-${currentQuestionIndex}">
+            <div class="question-text">
+                <span class="question-number">${currentQuestionIndex + 1}</span>
+                ${question.question}
+            </div>
+            <div class="options ${isTwoCol ? 'grid-2-cols' : ''}">
+    `;
+
+            switch (question.type) {
+                case 'radio':
+                case 'checkbox':
+                    html += question.shuffledIndices.map(originalIndex => {
+                        const optionText = question.options[originalIndex];
+                        let isChecked = false;
+                        if (question.type === 'radio') {
+                            isChecked = userAnswers[currentQuestionIndex] === originalIndex;
+                        } else {
+                            isChecked = userAnswers[currentQuestionIndex] && userAnswers[currentQuestionIndex].includes(originalIndex);
+                        }
+                        return `
+                <label class="option">
+                    <input type="${question.type}" name="q${currentQuestionIndex}" value="${originalIndex}" ${isChecked ? 'checked' : ''}>
+                    ${optionText}
+                </label>`;
+                    }).join('');
+                    break;
+                case 'group-radio':
+                    html += question.statements.map((stmt, i) => `
+                <div class="statement-group">
+                    <div class="statement-text">${i + 1}. ${stmt}</div>
+                    <label class="option" style="display: inline-flex; margin-right: 15px;">
+                        <input type="radio" name="q${currentQuestionIndex}_${i}" value="true" ${(userAnswers[currentQuestionIndex] && userAnswers[currentQuestionIndex][i] === true) ? 'checked' : ''}> Đúng
+                    </label>
+                    <label class="option" style="display: inline-flex;">
+                        <input type="radio" name="q${currentQuestionIndex}_${i}" value="false" ${(userAnswers[currentQuestionIndex] && userAnswers[currentQuestionIndex][i] === false) ? 'checked' : ''}> Sai
+                    </label>
+                </div>
+            `).join('');
+                    break;
+            }
+
+            html += `</div></div>`;
+            quizContainer.innerHTML = html;
+            addQuestionListeners();
+            updateNavButtons();
+        }
+
+        function addQuestionListeners() {
+            const q = quizData[currentQuestionIndex];
+            const qEl = document.getElementById(`q-${currentQuestionIndex}`);
+
+            switch (q.type) {
+                case 'radio':
+                    qEl.querySelectorAll('input').forEach(input => input.addEventListener('change', () => {
+                        userAnswers[currentQuestionIndex] = parseInt(input.value);
+                    }));
+                    break;
+                case 'checkbox':
+                    if (!userAnswers[currentQuestionIndex]) {
+                        userAnswers[currentQuestionIndex] = [];
+                    }
+                    qEl.querySelectorAll('input').forEach(input => input.addEventListener('change', () => {
+                        const val = parseInt(input.value);
+                        const userAns = userAnswers[currentQuestionIndex];
+                        if (input.checked) {
+                            if (!userAns.includes(val)) userAns.push(val);
+                        } else {
+                            const index = userAns.indexOf(val);
+                            if (index > -1) userAns.splice(index, 1);
+                        }
+                    }));
+                    break;
+                case 'group-radio':
+                    if (!userAnswers[currentQuestionIndex]) {
+                        userAnswers[currentQuestionIndex] = new Array(q.statements.length).fill(null);
+                    }
+                    q.statements.forEach((_, i) => {
+                        qEl.querySelectorAll(`input[name="q${currentQuestionIndex}_${i}"]`).forEach(input => {
+                            input.addEventListener('change', () => {
+                                userAnswers[currentQuestionIndex][i] = (input.value === 'true');
+                            });
+                        });
+                    });
+                    break;
+            }
+        }
+
+        function updateNavButtons() {
+            document.getElementById('current-question-stat').textContent = currentQuestionIndex + 1;
+            prevBtn.style.display = currentQuestionIndex === 0 ? 'none' : 'inline-block';
+            nextBtn.style.display = currentQuestionIndex === quizData.length - 1 ? 'none' : 'inline-block';
+            submitBtn.style.display = currentQuestionIndex === quizData.length - 1 ? 'inline-block' : 'none';
+        }
+
+        function calculateScore() {
+            score = 0;
+            let correctCount = 0;
+            let wrongCount = 0;
+
+            quizData.forEach((q, index) => {
+                const userAns = userAnswers[index];
+                let isCorrect = false;
+
+                if (userAns !== null) {
+                    switch (q.type) {
+                        case 'radio':
+                            isCorrect = userAns === q.correct;
+                            break;
+                        case 'checkbox':
+                            const correctAns = q.correct.slice().sort();
+                            const userAnsSorted = userAns ? userAns.slice().sort() : [];
+                            isCorrect = JSON.stringify(correctAns) === JSON.stringify(userAnsSorted);
+                            break;
+                        case 'group-radio':
+                            isCorrect = Array.isArray(userAns) && q.correct.every((val, i) => val === userAns[i]);
+                            break;
+                    }
+                }
+
+                if (isCorrect) {
+                    correctCount++;
+                } else {
+                    wrongCount++;
+                }
+            });
+
+            score = (correctCount / quizData.length) * 100;
+            return {
+                correctCount,
+                wrongCount
+            };
+        }
+
+        function displayResults() {
+            const {
+                correctCount,
+                wrongCount
+            } = calculateScore();
+            const elapsedTime = document.getElementById('timer').textContent;
+
+            document.getElementById('final-score').innerHTML = `Điểm của bạn: ${score.toFixed(2)}%`;
+            document.getElementById('result-details').innerHTML = `
+                <p>Tổng số câu hỏi: <strong>${quizData.length}</strong></p>
+                <p>Số câu trả lời <span class="correct">đúng</span>: <strong>${correctCount}</strong></p>
+                <p>Số câu trả lời <span class="wrong">sai</span>: <strong>${wrongCount}</strong></p>
+                <p>Thời gian hoàn thành: <strong>${elapsedTime}</strong></p>
+            `;
+
+            document.getElementById('review-controls').innerHTML = `
+        <button class="btn btn-primary" id="review-all-btn">Xem lại tất cả</button>
+        <button class="btn btn-secondary" id="review-wrong-btn">Chỉ xem câu sai</button>
+      `;
+
+            quizContainer.style.display = 'none';
+            quizControls.style.display = 'none';
+            resultsContainer.style.display = 'block';
+
+            document.getElementById('review-all-btn').addEventListener('click', () => displayReview(false));
+            document.getElementById('review-wrong-btn').addEventListener('click', () => displayReview(true));
+        }
+
+
+        function displayReview(onlyWrong) {
+            resultsContainer.style.display = 'none';
+            reviewContainer.innerHTML = '<h2>Xem lại bài làm</h2>';
+
+            quizData.forEach((q, index) => {
+                const userAns = userAnswers[index];
+                let isCorrect = false;
+
+                if (userAns !== null) {
+                    switch (q.type) {
+                        case 'radio':
+                            isCorrect = userAns === q.correct;
+                            break;
+                        case 'checkbox':
+                            isCorrect = q.correct.length === userAns.length && q.correct.every(val => userAns.includes(val));
+                            break;
+                        case 'group-radio':
+                            isCorrect = Array.isArray(userAns) && q.correct.every((val, i) => val === userAns[i]);
+                            break;
+                    }
+                }
+
+                if (onlyWrong && isCorrect) return;
+
+                const questionDiv = document.createElement('div');
+                questionDiv.className = `question ${isCorrect ? 'answered-correct' : 'answered-wrong'}`;
+                let html = `
+            <div class="question-text">
+                <span class="question-number">${index + 1}</span>
+                ${q.question}
+            </div>
+            <div class="options disabled">`;
+
+                switch (q.type) {
+                    case 'radio':
+                    case 'checkbox':
+                        const isTwoCol = q.options.length > 2;
+                        html = html.replace('options disabled', `options disabled ${isTwoCol ? 'grid-2-cols' : ''}`);
+                        html += q.options.map((optionText, i) => {
+                            let optionClass = 'option';
+                            const isCorrectAnswer = Array.isArray(q.correct) ? q.correct.includes(i) : q.correct === i;
+                            const isUserChoice = Array.isArray(userAns) ? userAns.includes(i) : userAns === i;
+
+                            if (isCorrectAnswer) optionClass += ' correct';
+                            if (isUserChoice && !isCorrectAnswer) optionClass += ' wrong';
+
+                            return `<div class="${optionClass}">${optionText}</div>`;
+                        }).join('');
+                        break;
+                    case 'group-radio':
+                        html += q.statements.map((stmt, i) => {
+                            const correctAns = q.correct[i];
+                            const userChoice = userAns ? userAns[i] : null;
+                            let resultHtml = `<div><strong>Đáp án đúng:</strong> ${correctAns ? 'Đúng' : 'Sai'}</div>`;
+                            if (userChoice !== null) {
+                                resultHtml += `<div><strong>Bạn chọn:</strong> <span class="${userChoice === correctAns ? 'correct' : 'wrong'}">${userChoice ? 'Đúng' : 'Sai'}</span></div>`;
+                            }
+                            return `<div class="statement-group"><div class="statement-text">${i + 1}. ${stmt}</div>${resultHtml}</div>`;
+                        }).join('');
+                        break;
+                }
+
+                html += `</div>`;
+                questionDiv.innerHTML = html;
+                reviewContainer.appendChild(questionDiv);
+            });
+
+            document.getElementById('quiz-header').style.display = 'none';
+        }
+
+        nextBtn.addEventListener('click', () => {
+            if (currentQuestionIndex < quizData.length - 1) {
+                currentQuestionIndex++;
+                displayQuestion();
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                displayQuestion();
+            }
+        });
+
+        submitBtn.addEventListener('click', () => {
+            const confirmed = confirm('Bạn có chắc chắn muốn nộp bài không?');
+            if (confirmed) {
+                displayResults();
+            }
+        });
+
+        shuffleBtn.addEventListener('click', () => {
+            const confirmed = confirm('Hành động này sẽ bắt đầu lại bài kiểm tra với bộ câu hỏi được xáo trộn. Bạn có chắc không?');
+            if (confirmed) {
+                initQuiz();
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', initQuiz);
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài Trắc Nghiệm Kiến Trúc Phần Mềm</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .quiz-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            color: #495057;
+            padding: 15px 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        #header-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .btn-shuffle {
+            padding: 8px 15px;
+            font-size: 0.9em;
+            text-transform: none;
+        }
+        
+        .question {
+            background: #ffffff;
+            border: 1px solid #e9ecef;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .question.answered-correct {
+            border-left: 5px solid #28a745;
+        }
+        
+        .question.answered-wrong {
+            border-left: 5px solid #dc3545;
+        }
+        
+        .question.hidden {
+            display: none;
+        }
+        
+        .question-text {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            line-height: 1.6;
+            display: flex;
+            align-items: center;
+        }
+        
+        .question-number {
+            background: #667eea;
+            color: white;
+            min-width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        
+        .options.grid-2-cols {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        @media (max-width: 600px) {
+            .options.grid-2-cols {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .option {
+            display: flex;
+            align-items: center;
+            padding: 12px 18px;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .option:hover {
+            border-color: #667eea;
+            background: #f1f3f5;
+        }
+        
+        .option input {
+            margin-right: 12px;
+            transform: scale(1.2);
+            accent-color: #667eea;
+        }
+        
+        .option.correct {
+            background: rgba(40, 167, 69, 0.1);
+            border-color: #28a745;
+            color: #155724;
+            font-weight: bold;
+        }
+        
+        .option.wrong {
+            background: rgba(220, 53, 69, 0.1);
+            border-color: #dc3545;
+            color: #721c24;
+        }
+        
+        .option.correct::before {
+            content: '✔ ';
+            margin-right: 5px;
+        }
+        
+        .option.wrong::before {
+            content: '✖ ';
+            margin-right: 5px;
+        }
+        
+        .disabled {
+            pointer-events: none;
+            opacity: 0.9;
+        }
+        
+        .grouping-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 15px;
+        }
+        
+        .items-source-container,
+        .drop-zones-container {
+            padding: 10px;
+            border-radius: 10px;
+            background: #f8f9fa;
+        }
+        
+        .items-source-container h4,
+        .drop-zones-container h4 {
+            text-align: center;
+            color: #495057;
+            margin-bottom: 10px;
+        }
+        
+        .drag-item {
+            background: #667eea;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: move;
+            text-align: center;
+            transition: all 0.3s ease;
+            user-select: none;
+            margin-bottom: 8px;
+        }
+        
+        .drag-item:hover {
+            background: #764ba2;
+            transform: scale(1.05);
+        }
+        
+        .drop-zone-wrapper {
+            margin-bottom: 15px;
+        }
+        
+        .drop-zone-title {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 8px;
+        }
+        
+        .drop-zone {
+            background: white;
+            border: 2px dashed #dee2e6;
+            border-radius: 8px;
+            min-height: 80px;
+            transition: background-color 0.3s;
+            padding: 8px;
+        }
+        
+        .drop-zone.drag-over {
+            background: rgba(102, 126, 234, 0.1);
+            border-style: solid;
+        }
+        
+        .statement-group {
+            margin: 15px 0;
+            padding: 15px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+        }
+        
+        .statement-text {
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+        
+        .results {
+            background: #fff;
+            border: 1px solid #dee2e6;
+            color: #2c3e50;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .final-score-text {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .result-details p {
+            font-size: 1.2em;
+            margin: 5px 0;
+        }
+        
+        .result-details .correct {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .result-details .wrong {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        
+        .review-controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🏗️ Bài trắc nghiệm Kiến trúc Phần mềm</h1>
+
+        <div class="quiz-stats" id="quiz-header">
+            <div>Câu hỏi: <span id="current-question-stat">1</span>/<span id="total-questions-stat">0</span></div>
+            <div id="header-controls">
+                <div>Thời gian: <span id="timer">00:00</span></div>
+                <button class="btn btn-secondary btn-shuffle" id="shuffle-btn">🔄 Bắt đầu lại (Trộn câu hỏi & đáp án)</button>
+            </div>
+        </div>
+
+
+        <div id="quiz-container">
+        </div>
+
+        <div id="results" class="results">
+            <div id="final-score" class="final-score-text"></div>
+            <div id="result-details" class="result-details"></div>
+            <div id="review-controls" class="review-controls">
+            </div>
+        </div>
+
+        <div id="review-container">
+        </div>
+
+        <div class="controls" id="quiz-controls">
+            <button class="btn btn-secondary" id="prev-btn" style="display: none;">← Trước</button>
+            <button class="btn btn-primary" id="next-btn">Tiếp →</button>
+            <button class="btn btn-primary" id="submit-btn" style="display: none;">Nộp bài</button>
+        </div>
+    </div>
+
+    <script>
+        const originalQuestions = [{
+            type: "radio",
+            question: "Kỹ thuật nào sau đây thuộc nhóm thu thập yêu cầu?",
+            options: ["Pair programming", "Questionnaire", "Scrum planning", "UML modeling"],
+            correct: 1,
+        }, {
+            type: "radio",
+            question: "Kỹ thuật quan sát (observation) đặc biệt hiệu quả khi:",
+            options: [
+                "Có hệ thống cũ để tái sử dụng",
+                "Dựa trên có sẵn các tài liệu chi tiết",
+                "Người dùng không thể diễn đạt yêu cầu",
+                "Nhóm phát triển dùng mô hình Waterfall",
+            ],
+            correct: 2,
+        }, {
+            type: "radio",
+            question: "Phân loại yêu cầu nào KHÔNG phải là NFR?",
+            options: ["Đăng nhập hệ thống", "Thời gian phản hồi", "Tính bảo mật", "Tính sẵn sàng"],
+            correct: 0,
+        }, {
+            type: "radio",
+            question: "Kỹ thuật nào KHÔNG phải là phương pháp elicitation?",
+            options: ["Brainstorming", "Focus Group", "Logging", "Workshop"],
+            correct: 2,
+        }, {
+            type: "radio",
+            question: "Yêu cầu “Dữ liệu phải được mã hóa” thuộc loại nào?",
+            options: ["FR", "Không phải yêu cầu hệ thống", "NFR", "Vừa FR vừa NFR"],
+            correct: 2,
+        }, {
+            type: "radio",
+            question: "“Mean Time To Repair” là chỉ số dùng để đo:",
+            options: ["Availability", "Portability", "Security", "Testability"],
+            correct: 0,
+        }, {
+            type: "radio",
+            question: "Tại sao cần mô tả rõ Stimulus và Environment trong quality scenario?",
+            options: [
+                "Để dễ dùng lại mã",
+                "Để giảm chi phí phân tích",
+                "Để hỗ trợ debugging",
+                "Để mô phỏng đúng ngữ cảnh xảy ra sự kiện",
+            ],
+            correct: 3,
+        }, {
+            type: "radio",
+            question: "Tại sao “response measure” lại quan trọng trong NFR?",
+            options: [
+                "Vì giúp stakeholder hiểu hệ thống làm gì",
+                "Vì là thông số của UI",
+                "Vì là tiêu chí để kiểm thử hệ thống",
+                "Vì nó là phần để viết báo cáo",
+            ],
+            correct: 2,
+        }, {
+            type: "radio",
+            question: "Sự khác nhau giữa Use Case và Quality Scenario là:",
+            options: [
+                "Scenario hoàn toàn không được sử dụng trong các dự án phát triển phần mềm theo phương pháp Agile",
+                "Use Case được dùng cho người dùng cuối, còn Scenario chỉ áp dụng cho quản trị viên hệ thống",
+                "Use Case không đòi hỏi tiêu chí đo lường chi tiết nào trong tài liệu đặc tả",
+                "Use Case mô tả chức năng, Scenario mô tả yêu cầu phi chức năng",
+            ],
+            correct: 3,
+        }, {
+            type: "radio",
+            question: "“Trade-off” giữa các thuộc tính chất lượng là gì?",
+            options: [
+                "Chuỗi biện pháp kỹ thuật nhằm liên tục cải thiện hiệu năng bằng cách tối ưu cả tài nguyên phần cứng lẫn cấu trúc phần mềm trong môi trường thực thi",
+                "Quy trình thử nghiệm có kiểm soát nhằm cố ý gây ra và quan sát lỗi hệ thống trong môi trường giả lập để đo mức độ chịu lỗi",
+                "Quyết định ưu tiên một thuộc tính này hơn thuộc tính kia khi có xung đột",
+                "Việc đánh đổi giữa việc bổ sung thêm chức năng mới và toàn bộ ngân sách phát triển của dự án xuyên suốt nhiều giai đoạn khác nhau",
+            ],
+            correct: 2,
+        }, {
+            type: "group-radio",
+            question: "Các phát biểu sau đây Đúng hay Sai?",
+            statements: [
+                "Survey là kỹ thuật thu thập yêu cầu qua bảng hỏi.",
+                "Khi đã có prototype, không cần quay lại bước thu thập yêu cầu.",
+                "Non-Functional Requirement thường được lượng hoá bằng SLA.",
+                "Functional Requirement bao gồm yêu cầu về bảo mật và hiệu năng.",
+            ],
+            correct: [true, false, true, false],
+        }, {
+            type: 'grouping',
+            question: 'Kéo thả đáp án vào cột tương ứng:',
+            groups: ['Performance', 'Security'],
+            items: [
+                'Throughput 2 000 req/s',
+                'AES-256 encryption',
+                'P95 latency < 1s',
+                'Uptime to 99,99%',
+                'MTTR ≤ 2 phút, error rate user-facing ≤ 0.1% trong thời gian failover',
+                'Two-factor login'
+            ],
+            correct: {
+                'P95 latency < 1s': 0,
+                'Throughput 2 000 req/s': 0,
+                'Two-factor login': 1,
+                'AES-256 encryption': 1
+            }
+        }, {
+            type: "checkbox",
+            question: "Những lý do phải trade-off giữa các thuộc tính chất lượng (chọn 2)",
+            options: [
+                "Bối cảnh kinh doanh ưu tiên khác nhau",
+                "Mọi thuộc tính đều tối ưu đồng thời",
+                "Nguồn lực hữu hạn",
+                "Quy định pháp lý luôn tương thích",
+            ],
+            correct: [0, 2],
+        }, {
+            type: 'grouping',
+            question: 'Gán mô tả cho mức Risk/Difficulty',
+            groups: ['High', 'Low', 'Medium'],
+            items: [
+                'Hệ thống vẫn hoạt động nhưng trải nghiệm người dùng',
+                'Không gây ảnh hưởng lớn, có thể để giai đoạn sau mới xử lý',
+                'Có thể tận dụng kỹ thuật, tận dụng framework sẵn',
+                'Đơn giản, có thể dùng cấu hình mặc định',
+                'Cần đầu tư công nghệ mới, thay đổi lớn kiến trúc'
+            ],
+            correct: {
+                'Cần đầu tư công nghệ mới, thay đổi lớn kiến trúc': 0,
+                'Đơn giản, có thể dùng cấu hình mặc định': 1,
+                'Có thể tận dụng kỹ thuật, tận dụng framework sẵn': 2
+            }
+        }, {
+            type: "checkbox",
+            question: "Thuộc tính chất lượng nào thường xung đột (trade-off) với mục tiêu hiệu năng cao? (Chọn 2)",
+            options: [
+                "Bảo mật (Security)",
+                "Khả dụng cao (Availability)",
+                "Khả năng ghi log chi tiết (Verbose Logging)",
+                "Khả năng mở rộng theo chiều dọc (Vertical Scalability)",
+            ],
+            correct: [0, 1],
+        }, {
+            type: "checkbox",
+            question: "Phát biểu nào đúng về cây tiện ích (Utility Tree) trong phân tích thuộc tính chất lượng? (Chọn 2)",
+            options: [
+                "Chỉ áp dụng cho hệ thống real-time embedded",
+                "Được dùng để xếp hạng ưu tiên các scenario",
+                "Loại bỏ hoàn toàn nhu cầu trade-off giữa các thuộc tính",
+                "Mỗi nhánh cuối (leaf) gắn thang điểm Importance – Risk",
+            ],
+            correct: [1, 3],
+        }, {
+            type: "checkbox",
+            question: "Thuộc tính nào thuộc nhóm yêu cầu phi chức năng (NFR)? (Chọn 2)",
+            options: [
+                "Bảo mật",
+                "Đăng ký tài khoản",
+                "Hiệu năng",
+                "Tìm kiếm sách theo tác giả",
+            ],
+            correct: [0, 2],
+        }, {
+            type: 'grouping',
+            question: 'Hãy ghép kỹ thuật thu thập yêu cầu với đầu ra tương ứng',
+            groups: ['Phiếu khảo sát', 'Phỏng vấn (Interview)', 'Workshop/JAD'],
+            items: [
+                'Biên bản họp & bảng thống nhất yêu cầu',
+                'Bảng hỏi đã tổng hợp kết quả',
+                'Ghi âm hoặc biên bản hỏi–đáp cá nhân',
+                'Các tài liệu thu thập được: tài liệu quy trình, sổ tay hướng dẫn',
+                'Xây dựng nhanh một bản mẫu giao diện'
+            ],
+            correct: {
+                'Bảng hỏi đã tổng hợp kết quả': 0,
+                'Ghi âm hoặc biên bản hỏi–đáp cá nhân': 1,
+                'Biên bản họp & bảng thống nhất yêu cầu': 2
+            }
+        }, {
+            type: "checkbox",
+            question: "Vì sao việc xác định stakeholder là quan trọng trong quá trình phát triển phần mềm? (Chọn 2)",
+            options: [
+                "Để biết ai sẽ là người phê duyệt ngân sách",
+                "Để chọn công nghệ phát triển phù hợp",
+                "Để hiểu các bên liên quan và nhu cầu của họ",
+                "Để xác định yêu cầu chức năng và phi chức năng chính xác",
+            ],
+            correct: [2, 3],
+        }, {
+            type: "radio",
+            question: "Trong kỹ thuật interview, loại phỏng vấn “semi-structured” là:",
+            options: [
+                "Chỉ hỏi câu hỏi đóng",
+                "Có khung sườn nhưng linh hoạt",
+                "Dựa hoàn toàn vào phiếu khảo sát",
+                "Không có câu hỏi trước",
+            ],
+            correct: 1,
+        }, ];
+
+
+        let quizData = [];
+        let currentQuestionIndex = 0;
+        let userAnswers = [];
+        let score = 0;
+        let timerInterval;
+        let startTime;
+
+        const quizContainer = document.getElementById('quiz-container');
+        const reviewContainer = document.getElementById('review-container');
+        const quizControls = document.getElementById('quiz-controls');
+        const resultsContainer = document.getElementById('results');
+        const nextBtn = document.getElementById('next-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const submitBtn = document.getElementById('submit-btn');
+        const shuffleBtn = document.getElementById('shuffle-btn');
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                if (resultsContainer.style.display === 'block') {
+                    clearInterval(timerInterval);
+                    return;
+                }
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+                const seconds = (elapsed % 60).toString().padStart(2, '0');
+                document.getElementById('timer').textContent = `${minutes}:${seconds}`;
+            }, 1000);
+        }
+
+        function initQuiz() {
+            quizData = JSON.parse(JSON.stringify(originalQuestions));
+            shuffleArray(quizData);
+
+            quizData.forEach(q => {
+                if (q.type === 'radio' || q.type === 'checkbox') {
+                    q.shuffledIndices = q.options.map((_, i) => i);
+                    shuffleArray(q.shuffledIndices);
+                }
+                if (q.type === 'grouping') {
+                    shuffleArray(q.items);
+                }
+            });
+
+            currentQuestionIndex = 0;
+            userAnswers = new Array(quizData.length).fill(null);
+            score = 0;
+            clearInterval(timerInterval);
+
+            document.getElementById('total-questions-stat').textContent = quizData.length;
+            document.getElementById('quiz-header').style.display = 'flex';
+            resultsContainer.style.display = 'none';
+            reviewContainer.innerHTML = '';
+            quizContainer.style.display = 'block';
+            quizControls.style.display = 'flex';
+
+            displayQuestion();
+            startTimer();
+        }
+
+        function displayQuestion() {
+            const question = quizData[currentQuestionIndex];
+            const isTwoCol = (question.type === 'radio' || question.type === 'checkbox') && question.options.length > 2;
+            let html = `
+        <div class="question" id="q-${currentQuestionIndex}">
+            <div class="question-text">
+                <span class="question-number">${currentQuestionIndex + 1}</span>
+                ${question.question}
+            </div>
+            <div class="options ${isTwoCol ? 'grid-2-cols' : ''}">
+    `;
+
+            switch (question.type) {
+                case 'radio':
+                case 'checkbox':
+                    html += question.shuffledIndices.map(originalIndex => {
+                        const optionText = question.options[originalIndex];
+                        let isChecked = false;
+                        if (question.type === 'radio') {
+                            isChecked = userAnswers[currentQuestionIndex] === originalIndex;
+                        } else {
+                            isChecked = userAnswers[currentQuestionIndex] && userAnswers[currentQuestionIndex].includes(originalIndex);
+                        }
+                        return `
+                <label class="option">
+                    <input type="${question.type}" name="q${currentQuestionIndex}" value="${originalIndex}" ${isChecked ? 'checked' : ''}>
+                    ${optionText}
+                </label>`;
+                    }).join('');
+                    break;
+                case 'grouping':
+                    const currentAnswer = userAnswers[currentQuestionIndex] || {
+                        source: [],
+                        groups: question.groups.map(() => [])
+                    };
+
+                    // Populate source with items not yet placed in any group
+                    const placedItems = currentAnswer.groups.flat();
+                    currentAnswer.source = question.items.filter(item => !placedItems.includes(item));
+                    userAnswers[currentQuestionIndex] = currentAnswer; // Update the initial state
+
+                    html += `
+                        <div class="grouping-area">
+                            <div class="items-source-container">
+                                <h4>Kéo từ đây</h4>
+                                <div class="drop-zone" data-type="source">
+                                    ${currentAnswer.source.map(item => `<div class="drag-item" draggable="true">${item}</div>`).join('')}
+                                </div>
+                            </div>
+                            <div class="drop-zones-container">
+                                 <h4>Thả vào đây</h4>
+                                ${question.groups.map((groupTitle, groupIndex) => `
+                                    <div class="drop-zone-wrapper">
+                                        <div class="drop-zone-title">${groupTitle}</div>
+                                        <div class="drop-zone" data-type="group" data-group-index="${groupIndex}">
+                                            ${currentAnswer.groups[groupIndex].map(item => `<div class="drag-item" draggable="true">${item}</div>`).join('')}
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'group-radio':
+                    html += question.statements.map((stmt, i) => `
+                <div class="statement-group">
+                    <div class="statement-text">${i + 1}. ${stmt}</div>
+                    <label class="option" style="display: inline-flex; margin-right: 15px;">
+                        <input type="radio" name="q${currentQuestionIndex}_${i}" value="true" ${(userAnswers[currentQuestionIndex] && userAnswers[currentQuestionIndex][i] === true) ? 'checked' : ''}> Đúng
+                    </label>
+                    <label class="option" style="display: inline-flex;">
+                        <input type="radio" name="q${currentQuestionIndex}_${i}" value="false" ${(userAnswers[currentQuestionIndex] && userAnswers[currentQuestionIndex][i] === false) ? 'checked' : ''}> Sai
+                    </label>
+                </div>
+            `).join('');
+                    break;
+            }
+
+            html += `</div></div>`;
+            quizContainer.innerHTML = html;
+            addQuestionListeners();
+            updateNavButtons();
+        }
+
+        function addQuestionListeners() {
+            const q = quizData[currentQuestionIndex];
+            const qEl = document.getElementById(`q-${currentQuestionIndex}`);
+
+            switch (q.type) {
+                case 'radio':
+                    qEl.querySelectorAll('input').forEach(input => input.addEventListener('change', () => {
+                        userAnswers[currentQuestionIndex] = parseInt(input.value);
+                    }));
+                    break;
+                case 'checkbox':
+                    if (!userAnswers[currentQuestionIndex]) userAnswers[currentQuestionIndex] = [];
+                    qEl.querySelectorAll('input').forEach(input => input.addEventListener('change', () => {
+                        const val = parseInt(input.value);
+                        if (input.checked) {
+                            if (!userAnswers[currentQuestionIndex].includes(val)) userAnswers[currentQuestionIndex].push(val);
+                        } else {
+                            userAnswers[currentQuestionIndex] = userAnswers[currentQuestionIndex].filter(v => v !== val);
+                        }
+                    }));
+                    break;
+                case 'grouping':
+                    let draggedItem = null;
+
+                    qEl.querySelectorAll('.drag-item').forEach(item => {
+                        item.addEventListener('dragstart', e => {
+                            draggedItem = e.target;
+                            setTimeout(() => e.target.style.display = 'none', 0);
+                        });
+                        item.addEventListener('dragend', () => {
+                            setTimeout(() => {
+                                if(draggedItem) draggedItem.style.display = 'block';
+                                draggedItem = null;
+                            } , 0);
+                        });
+                    });
+
+                    qEl.querySelectorAll('.drop-zone').forEach(zone => {
+                        zone.addEventListener('dragover', e => {
+                            e.preventDefault();
+                            zone.classList.add('drag-over');
+                        });
+                        zone.addEventListener('dragleave', e => {
+                             zone.classList.remove('drag-over');
+                        });
+                        zone.addEventListener('drop', e => {
+                            e.preventDefault();
+                            zone.classList.remove('drag-over');
+                            if (draggedItem) {
+                                zone.appendChild(draggedItem);
+                                updateGroupingAnswer(q);
+                            }
+                        });
+                    });
+                    break;
+                case 'group-radio':
+                    if (!userAnswers[currentQuestionIndex]) {
+                        userAnswers[currentQuestionIndex] = new Array(q.statements.length).fill(null);
+                    }
+                    q.statements.forEach((_, i) => {
+                        qEl.querySelectorAll(`input[name="q${currentQuestionIndex}_${i}"]`).forEach(input => {
+                            input.addEventListener('change', () => {
+                                userAnswers[currentQuestionIndex][i] = (input.value === 'true');
+                            });
+                        });
+                    });
+                    break;
+            }
+        }
+        
+        function updateGroupingAnswer(question) {
+            const answer = { source: [], groups: question.groups.map(() => []) };
+            document.querySelectorAll(`#q-${currentQuestionIndex} .drop-zone`).forEach(zone => {
+                const items = Array.from(zone.querySelectorAll('.drag-item')).map(el => el.textContent);
+                if (zone.dataset.type === 'source') {
+                    answer.source = items;
+                } else if (zone.dataset.type === 'group') {
+                    const groupIndex = parseInt(zone.dataset.groupIndex);
+                    answer.groups[groupIndex] = items;
+                }
+            });
+            userAnswers[currentQuestionIndex] = answer;
+        }
+
+
+        function updateNavButtons() {
+            document.getElementById('current-question-stat').textContent = currentQuestionIndex + 1;
+            prevBtn.style.display = currentQuestionIndex > 0 ? 'inline-block' : 'none';
+            nextBtn.style.display = currentQuestionIndex < quizData.length - 1 ? 'inline-block' : 'none';
+            submitBtn.style.display = currentQuestionIndex === quizData.length - 1 ? 'inline-block' : 'none';
+        }
+
+        function calculateScore() {
+            score = 0;
+            quizData.forEach((q, i) => {
+                const userAnswer = userAnswers[i];
+                let isCorrect = false;
+
+                if (userAnswer === null || userAnswer === undefined) return;
+
+                switch (q.type) {
+                    case 'radio':
+                        if (userAnswer === q.correct) {
+                            isCorrect = true;
+                        }
+                        break;
+                    case 'checkbox':
+                        if (Array.isArray(userAnswer) && Array.isArray(q.correct)) {
+                            const sortedUserAnswer = [...userAnswer].sort();
+                            const sortedCorrectAnswer = [...q.correct].sort();
+                            if (JSON.stringify(sortedUserAnswer) === JSON.stringify(sortedCorrectAnswer)) {
+                                isCorrect = true;
+                            }
+                        }
+                        break;
+                    case 'group-radio':
+                        if (Array.isArray(userAnswer) && userAnswer.every((ans, j) => ans === q.correct[j])) {
+                            isCorrect = true;
+                        }
+                        break;
+                    case 'grouping':
+                        let allCorrectlyPlaced = true;
+                        // Check if all items with a correct answer are in the right group
+                        for (const item in q.correct) {
+                            const correctGroupIndex = q.correct[item];
+                            if (!userAnswer.groups[correctGroupIndex] || !userAnswer.groups[correctGroupIndex].includes(item)) {
+                                allCorrectlyPlaced = false;
+                                break;
+                            }
+                        }
+                        if (!allCorrectlyPlaced) break;
+                        
+                        // Check if any item without a correct answer (distractor) was placed in a group
+                        const allPlacedItems = userAnswer.groups.flat();
+                        for (const placedItem of allPlacedItems) {
+                            if (q.correct[placedItem] === undefined) {
+                                allCorrectlyPlaced = false;
+                                break;
+                            }
+                        }
+                        
+                        if(allCorrectlyPlaced) {
+                            isCorrect = true;
+                        }
+                        break;
+                }
+                if (isCorrect) score++;
+                q.isCorrect = isCorrect;
+            });
+        }
+
+
+        function showResults() {
+            clearInterval(timerInterval);
+            calculateScore();
+
+            quizContainer.style.display = 'none';
+            quizControls.style.display = 'none';
+            reviewContainer.innerHTML = ''; // Xóa nội dung xem lại cũ
+            resultsContainer.style.display = 'block';
+
+            const percentage = quizData.length > 0 ? ((score / quizData.length) * 100).toFixed(2) : 0;
+            const finalTime = document.getElementById('timer').textContent;
+
+            document.getElementById('final-score').innerHTML = `Điểm: ${score}/${quizData.length} (${percentage}%)`;
+            document.getElementById('result-details').innerHTML = `
+        <p>Tổng thời gian làm bài: <b>${finalTime}</b></p>
+        <p>Số câu trả lời <span class="correct">đúng</span>: <b>${score}</b></p>
+        <p>Số câu trả lời <span class="wrong">sai</span>: <b>${quizData.length - score}</b></p>
+    `;
+
+            document.getElementById('review-controls').innerHTML = `
+        <button class="btn btn-primary" id="review-all-btn">🔍 Xem lại toàn bộ</button>
+        <button class="btn btn-secondary" id="review-wrong-btn">❌ Xem lại câu sai</button>
+    `;
+
+            document.getElementById('review-all-btn').addEventListener('click', () => showReview(false));
+            document.getElementById('review-wrong-btn').addEventListener('click', () => showReview(true));
+        }
+
+        function showReview(onlyWrong) {
+            resultsContainer.style.display = 'none';
+            let reviewHtml = '<h1>🔍 Xem lại bài làm</h1>';
+            const questionsToReview = onlyWrong ? quizData.filter(q => !q.isCorrect) : quizData;
+
+            if (questionsToReview.length === 0 && onlyWrong) {
+                reviewHtml += '<p style="text-align:center; font-size: 1.2em; margin: 20px 0;">Chúc mừng! Bạn không có câu trả lời nào sai.</p>';
+            } else {
+                questionsToReview.forEach((q) => {
+                    const originalIndex = quizData.indexOf(q);
+                    reviewHtml += buildReviewQuestionHtml(q, originalIndex, userAnswers[originalIndex]);
+                });
+            }
+
+            reviewContainer.innerHTML = reviewHtml;
+        }
+
+        function buildReviewQuestionHtml(q, qIndex, userAnswer) {
+            let html = `
+        <div class="question review-question ${q.isCorrect ? 'answered-correct' : 'answered-wrong'}">
+            <div class="question-text">
+                <span class="question-number">${qIndex + 1}</span>
+                ${q.question}
+            </div>
+            <div class="options disabled">
+    `;
+
+            switch (q.type) {
+                case 'radio':
+                case 'checkbox':
+                    html += q.options.map((opt, i) => {
+                        let classes = 'option';
+                        const isCorrectAnswer = Array.isArray(q.correct) ? q.correct.includes(i) : q.correct === i;
+                        const isUserChoice = Array.isArray(userAnswer) ? userAnswer.includes(i) : userAnswer === i;
+
+                        if (isCorrectAnswer) classes += ' correct';
+                        if (isUserChoice && !isCorrectAnswer) classes += ' wrong';
+
+                        return `
+                    <div class="${classes}">
+                        <input type="${q.type}" ${isUserChoice ? 'checked' : ''} disabled>
+                        ${opt}
+                    </div>`;
+                    }).join('');
+                    break;
+                case 'group-radio':
+                    html += q.statements.map((stmt, i) => {
+                        const userAns = userAnswer ? userAnswer[i] : null;
+                        const correctAns = q.correct[i];
+                        const isStmtCorrect = userAns === correctAns;
+
+                        let trueClass = '';
+                        let falseClass = '';
+
+                        if (correctAns) {
+                            trueClass = 'correct';
+                            if (userAns === false) falseClass = 'wrong';
+                        } else {
+                            falseClass = 'correct';
+                            if (userAns === true) trueClass = 'wrong';
+                        }
+                        
+                        return `
+                    <div class="statement-group">
+                         <div class="statement-text">${i + 1}. ${stmt}</div>
+                         <div class="option ${trueClass}">
+                            <input type="radio" value="true" ${userAns === true ? 'checked' : ''} disabled> Đúng
+                         </div>
+                         <div class="option ${falseClass}">
+                            <input type="radio" value="false" ${userAns === false ? 'checked' : ''} disabled> Sai
+                         </div>
+                    </div>`;
+                    }).join('');
+                    break;
+                case 'grouping':
+                     html += `<div class="grouping-area">`;
+                     // Show user answer on the left
+                     html += `<div class="user-answer-grouping"><h4>Câu trả lời của bạn</h4>`;
+                     if(userAnswer) {
+                         q.groups.forEach((groupTitle, groupIndex) => {
+                            html += `<div class="drop-zone-title">${groupTitle}</div>`;
+                            const userGroupItems = userAnswer.groups[groupIndex];
+                            if(userGroupItems && userGroupItems.length > 0) {
+                                html += userGroupItems.map(item => {
+                                    const correctGroup = q.correct[item];
+                                    const isItemCorrect = correctGroup === groupIndex;
+                                    return `<div class="drag-item" style="background:${isItemCorrect ? '#28a745' : '#dc3545'}; cursor:default;">${item}</div>`
+                                }).join('');
+                            } else {
+                                html += `<div style="height:20px;"></div>`;
+                            }
+                        });
+                     }
+                     html += `</div>`;
+                     
+                     // Show correct answer on the right
+                     html += `<div class="correct-answer-grouping"><h4>Đáp án đúng</h4>`;
+                     q.groups.forEach((groupTitle, groupIndex) => {
+                        html += `<div class="drop-zone-title">${groupTitle}</div>`;
+                        for(const item in q.correct) {
+                            if(q.correct[item] === groupIndex) {
+                                html += `<div class="drag-item" style="background:#17a2b8; cursor:default;">${item}</div>`
+                            }
+                        }
+                     });
+                     html += `</div>`;
+
+                     html += `</div>`;
+                     break;
+            }
+
+            html += `</div></div>`;
+            return html;
+        }
+
+
+        nextBtn.addEventListener('click', () => {
+            if (currentQuestionIndex < quizData.length - 1) {
+                currentQuestionIndex++;
+                displayQuestion();
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                displayQuestion();
+            }
+        });
+
+        submitBtn.addEventListener('click', () => {
+            if (confirm('Bạn có chắc chắn muốn nộp bài không?')) {
+                showResults();
+            }
+        });
+
+        shuffleBtn.addEventListener('click', () => {
+            if (confirm('Hành động này sẽ bắt đầu lại bài kiểm tra và xóa toàn bộ câu trả lời hiện tại. Bạn có muốn tiếp tục không?')) {
+                initQuiz();
+            }
+        });
+
+
+        // Khởi động bài quiz lần đầu
+        initQuiz();
+    </script>
+</body>
+
+</html>
